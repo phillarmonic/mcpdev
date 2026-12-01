@@ -2,6 +2,12 @@
 
 Keep this file in reverse chronological order. Every release that changes the MCP protocol matrix or the on-disk snapshot schema must name those changes in the notes (eras `2025-11-25` and `2026-07-28`; snapshot `schema_version` is currently `1`). Do not describe a schema bump as a compatible no-op.
 
+## Unreleased
+
+### Fixed
+
+- A `watch` run stopped while a reconnect handshake is still in flight exits `0` instead of `10`. The shutdown note still names the child that died from its closed pipes, but a requested stop is not a connection failure.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added

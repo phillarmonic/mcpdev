@@ -94,7 +94,10 @@ func (s *Session) Run(ctx context.Context) error {
 		return firstErr(terminal, shutErr)
 	}
 	if errors.Is(runErr, context.Canceled) || errors.Is(runErr, context.DeadlineExceeded) {
-		return shutErr
+		// The stop was requested, so a teardown that reports a child killed by
+		// its closed pipes is diagnostic only. The shutdown note already
+		// carries it, and a cancelled watch must not exit 10.
+		return nil
 	}
 	return firstErr(runErr, shutErr)
 }

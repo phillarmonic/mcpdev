@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -152,6 +153,57 @@ func TestWatchHumanMatchesJSONKinds(t *testing.T) {
 			if !strings.Contains(stderr.String(), token) {
 				t.Fatalf("missing %s in %s", token, stderr.String())
 			}
+		}
+	})
+}
+
+func TestWatchCancelIsNotAConnectionFailure(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		fake := fswatch.NewFake()
+		testWatchSource = fake
+		testWatchClock = clock.Wall{}
+		testWatchPorts = &appwatch.Ports{
+			Rebuild: func(context.Context, []fswatch.Event) appwatch.RebuildReport {
+				return appwatch.RebuildReport{Class: "ok"}
+			},
+			Begin:     func() (int64, error) { return 1, nil },
+			Promote:   func(context.Context, int64, string) error { return nil },
+			FailBuild: func(int64, string, string) error { return nil },
+			// A child stopped mid-handshake exits non-zero because the closed
+			// pipes are what killed it. The shutdown note records that, but a
+			// requested stop must not become exit 10.
+			Shutdown: func(context.Context) error {
+				return errclass.Connection{Err: errors.New("exit status 1")}
+			},
+		}
+		defer func() {
+			testWatchSource = nil
+			testWatchPorts = nil
+			testWatchClock = nil
+		}()
+
+		var stdout, stderr bytes.Buffer
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan int, 1)
+		go func() {
+			done <- runWatchCtx(ctx, Invocation{
+				Command:     "watch",
+				CommandArgv: []string{"./bin/server"},
+				Format:      "json",
+				FormatSet:   true,
+				DebounceSet: true,
+				Debounce:    10 * time.Millisecond,
+			}, &stdout, &stderr)
+		}()
+		synctest.Wait()
+		cancel()
+		code := <-done
+		if code != errclass.ExitOK {
+			t.Fatalf("cancel exited %d stderr=%s stdout=%s", code, stderr.String(), stdout.String())
+		}
+		got := stdout.String()
+		if !strings.Contains(got, `"kind":"shutdown"`) || !strings.Contains(got, `"state":"failed"`) {
+			t.Fatalf("shutdown diagnostic missing from %s", got)
 		}
 	})
 }
