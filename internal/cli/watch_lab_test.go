@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -74,6 +75,7 @@ func TestWatchLabRebuildRestartReconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitKindCount(t, &stdout, &stderr, "restart", 2, 20*time.Second)
+	waitGenerationReady(t, &stdout, &stderr, "probe", 2, 20*time.Second)
 	cancel()
 	select {
 	case code := <-done:
@@ -97,6 +99,25 @@ func TestWatchLabRebuildRestartReconnect(t *testing.T) {
 func waitKind(t *testing.T, stdout, stderr *lockedBuf, kind string, d time.Duration) {
 	t.Helper()
 	waitKindCount(t, stdout, stderr, kind, 1, d)
+}
+
+// waitGenerationReady waits for one event kind to report ready for a
+// generation. A restart note is emitted before the child starts, so a test that
+// stops on restart alone races the handshake it means to verify.
+func waitGenerationReady(t *testing.T, stdout, stderr *lockedBuf, kind string, gen int, d time.Duration) {
+	t.Helper()
+	needleKind := `"kind":"` + kind + `"`
+	needleGen := `"generation":` + strconv.Itoa(gen)
+	deadline := time.Now().Add(d)
+	for time.Now().Before(deadline) {
+		for line := range strings.SplitSeq(stdout.String(), "\n") {
+			if strings.Contains(line, needleKind) && strings.Contains(line, needleGen) && strings.Contains(line, `"state":"ready"`) {
+				return
+			}
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for %s generation %d ready stderr=%s stdout=%s", kind, gen, stderr.String(), stdout.String())
 }
 
 func waitKindCount(t *testing.T, stdout, stderr *lockedBuf, kind string, n int, d time.Duration) {
