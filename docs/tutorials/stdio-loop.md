@@ -52,7 +52,7 @@ mcpdev --profile lab inspect resources
 mcpdev --profile lab inspect templates
 ```
 
-You should see tools `echo` and `fail`, prompt `greet`, resources
+You should see tools `echo`, `fail`, and `typed`, prompt `greet`, resources
 `fixture://stable/note` and `fixture://stable/blob`, and template
 `fixture://items/{id}`. Incomplete collection is labeled (exit class `60`); it is
 never a silent empty catalog. Details are in [Inspect a server](../guides/inspect.md)

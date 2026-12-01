@@ -71,6 +71,57 @@ Optional on any step:
 
 Interpolation in strings: `${variable}`, `${capture}`, or `${secrets.name}`. It applies to step arguments, prompt/read string arguments, and the value-bearing assertion fields: `equal.value`, `contains.value`, and the string values inside an inline `schema`. Paths and closed-vocabulary fields (`error_category.equals`, `latency.max`) stay literal. Unknown names fail at load time when they can be proven missing, and at run time when a capture path is absent.
 
+### Typed substitution
+
+A placeholder's position decides the JSON type of the value it produces:
+
+| Placeholder position | Result |
+| --- | --- |
+| the whole string, e.g. `"${id}"` | the captured value, with the type it was captured with |
+| embedded in a longer string, e.g. `"id-${id}"` | text, always a string |
+| `${variable}` or `${secrets.name}` | a string, in any position |
+
+A numeric capture sends a JSON number, a boolean sends a boolean, `null` sends null, and an object or array sends that structure unquoted. Prompt arguments, read arguments, URIs, and hook `argv` stay on the string path whatever the position.
+
+A suite captures a number and passes it to a tool that declares an integer argument:
+
+```yaml
+- id: seed
+  call: {tool: create_item}
+  capture: [{name: id, path: $.result.structured.id}]
+- id: replay
+  call:
+    tool: delete_item
+    arguments:
+      # id captured 42, so this sends the JSON number 42, not the string "42"
+      id: "${id}"
+```
+
+The same capture embedded in a longer string is text:
+
+```yaml
+call: {tool: log_item, arguments: {label: "id-${id}"}}
+# sends the string "id-42"
+```
+
+`testdata/scenarios/valid/typed-capture.yaml` locks the whole-value rule against the fixture laboratory: the seed call captures an integer from `$.result.structured.count` and the replay call sends it back to the same `typed` tool, which refuses the quoted form with `-32602`.
+
+A captured number is passed on with every digit intact. mcpdev keeps the JSON text of a number instead of a `float64`, so a value with no exact double form is never rounded on the way to the tool:
+
+```yaml
+- id: seed
+  call: {tool: create_batch}
+  capture: [{name: job, path: $.result.structured.job}]
+- id: replay
+  call:
+    tool: cancel_batch
+    arguments:
+      # job captured 18014398509481985, sent back as that exact integer
+      job: "${job}"
+```
+
+A `float64` stores `18014398509481985` as `18014398509481984`, so a runner that parsed captures as doubles would cancel a batch the server never issued. The preserved literal is internal: it does not appear in a report, it does not change the suite format, and `schema_version` stays `1`. A suite writes its own literals as YAML or JSON and those are read exactly as before, so an existing suite needs no edit. Assertions compare numbers as numbers: `equal.value` written as `18014398509481985` matches the captured value, an inline `schema` of `{"type": "integer"}` accepts a whole literal and rejects a fractional one, and a failure diff prints the number instead of a rounded or empty value.
+
 ## Assertions
 
 Exactly one kind per `assert` item:
@@ -85,7 +136,7 @@ Exactly one kind per `assert` item:
 | `latency` | Step duration `max` (Go duration). |
 | `error_category` | Classified failure, same vocabulary as `expect_failure`. |
 
-The `equal.value` and `contains.value` fields accept `${...}` interpolation (see the note under Steps), so a prior capture can be asserted without duplicating its literal. Inside inline `schema`, string values interpolate too. Prefer `variable:` on `equal` when the whole value is a binding.
+The `equal.value` and `contains.value` fields accept `${...}` interpolation (see Typed substitution under Steps), so a prior capture can be asserted without duplicating its literal. Inside inline `schema`, string values interpolate too. An interpolated whole-value `equal.value` keeps the captured type, so `value: "${count}"` against a captured integer compares as the number rather than its text. The `variable:` form is unchanged: it compares the named binding directly, and `variable:` is still the clearer choice when the whole value is a binding.
 
 Unavailable assertions are later recorded as failed or skipped by the runner. They must not be encoded as a pass in this file format.
 
@@ -112,7 +163,7 @@ mcpdev itself locks that envelope with `testdata/scenarios/valid/call-command-ar
 
 ## Examples
 
-Valid suites live in `testdata/scenarios/valid/` (YAML covering profile targets and the stdio lab primitives, JSON covering a stdio argv target). Invalid suites in `testdata/scenarios/invalid/` cover shell keys, mixed operations, string `target.command`, unknown fields, inline secret values, and missing interpolations. Load reports every useful issue in one usage error.
+Valid suites live in `testdata/scenarios/valid/` (YAML covering profile targets, the stdio lab primitives, and a captured integer that reaches a typed argument, JSON covering a stdio argv target). Invalid suites in `testdata/scenarios/invalid/` cover shell keys, mixed operations, string `target.command`, unknown fields, inline secret values, and missing interpolations. Load reports every useful issue in one usage error.
 
 ```bash
 mcpdev --profile lab test testdata/scenarios/valid/stdio-profile.yaml

@@ -1,0 +1,46 @@
+schema_version: 1
+name: typed-capture
+description: A captured integer reaches an integer argument as a number, not its string form.
+protocol: auto
+target:
+  command: ["go", "run", "./testdata/servers/stdio-lab"]
+cases:
+  - name: captured-integer-round-trips
+    steps:
+      - id: seed
+        call:
+          tool: typed
+          arguments:
+            count: 7
+            flag: true
+            meta: {tag: seed}
+        capture:
+          - name: count
+            path: $.result.structured.count
+        assert:
+          - schema:
+              path: $.result.structured
+              schema:
+                type: object
+                required: [count, flag, meta]
+                properties:
+                  count: {type: integer}
+                  flag: {type: boolean}
+                  meta: {type: object}
+      - id: replay
+        call:
+          tool: typed
+          arguments:
+            count: "${count}"
+            flag: true
+            meta: {tag: replay}
+        assert:
+          - equal:
+              path: $.result.structured.count
+              value: "${count}"
+          - schema:
+              path: $.result.structured
+              schema:
+                type: object
+                properties:
+                  count: {type: integer}

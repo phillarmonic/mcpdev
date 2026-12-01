@@ -125,6 +125,20 @@ func TestLabInventoryAndSafeOps(t *testing.T) {
 	}
 }
 
+func TestScenarioTypedCaptureReachesIntegerArgument(t *testing.T) {
+	scenario := filepath.Join(integrationDir(t), "..", "scenarios", "valid", "typed-capture.yaml")
+	isolateConfig(t)
+	bin := labBin(t)
+	var stdout, stderr bytes.Buffer
+	code := cli.Run([]string{
+		"mcpdev", "--format", "json", "--command", bin, "--env", "MCPDEV_FIXTURE=legacy-stdio",
+		"--protocol", "2025-11-25", "test", scenario,
+	}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("test code %d stderr=%s stdout=%s", code, stderr.String(), stdout.String())
+	}
+}
+
 func TestSnapshotThenFixtureInterfaceChange(t *testing.T) {
 	isolateConfig(t)
 	bin := labBin(t)

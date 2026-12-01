@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -27,7 +28,7 @@ func (f *fakeConn) Connect(context.Context, port.Target) (port.Session, error) {
 		return nil, f.err
 	}
 	src := f.sess
-	clone := &fakeSess{info: src.info, tool: src.tool, panic: src.panic}
+	clone := &fakeSess{info: src.info, tool: src.tool, panic: src.panic, rec: src.rec}
 	if src.pages != nil {
 		clone.pages = map[model.PrimitiveKind][]model.CatalogPage{}
 		for k, v := range src.pages {
@@ -37,8 +38,31 @@ func (f *fakeConn) Connect(context.Context, port.Target) (port.Session, error) {
 	return clone, nil
 }
 
+// callRecorder keeps the argument bytes each fake tool call receives, so a test
+// can assert what the transport would have sent.
+type callRecorder struct {
+	raw []json.RawMessage
+	mu  sync.Mutex
+}
+
+func (r *callRecorder) add(b json.RawMessage) {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.raw = append(r.raw, append(json.RawMessage(nil), b...))
+}
+
+func (r *callRecorder) all() []json.RawMessage {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]json.RawMessage(nil), r.raw...)
+}
+
 type fakeSess struct {
 	pages  map[model.PrimitiveKind][]model.CatalogPage
+	rec    *callRecorder
 	tool   model.ToolResult
 	info   model.SessionInfo
 	closed atomic.Bool
@@ -60,7 +84,8 @@ func (s *fakeSess) List(_ context.Context, kind model.PrimitiveKind, _ model.Pag
 	return p, nil
 }
 
-func (s *fakeSess) CallTool(context.Context, string, json.RawMessage) (model.ToolResult, error) {
+func (s *fakeSess) CallTool(_ context.Context, _ string, args json.RawMessage) (model.ToolResult, error) {
+	s.rec.add(args)
 	if s.panic {
 		panic("boom")
 	}
@@ -232,6 +257,125 @@ func TestAssertionValueInterpolationUnknown(t *testing.T) {
 	rep := runner.Run(context.Background(), runner.Deps{Connector: &fakeConn{sess: sess}}, suite, runner.Request{Jobs: 1})
 	if rep.Status != "fail" || rep.Category != "incomplete" {
 		t.Fatalf("%+v", rep)
+	}
+}
+
+func TestWholeValuePlaceholderKeepsCapturedType(t *testing.T) {
+	rec := &callRecorder{}
+	sess := &fakeSess{
+		info: labInfo(),
+		rec:  rec,
+		tool: model.ToolResult{
+			Structured: json.RawMessage(`{"id":42,"flag":true,"nothing":null,"obj":{"a":1},"arr":[1,2],"name":"abc"}`),
+			Content:    []model.Content{{Kind: model.ContentText, Text: "ok"}},
+		},
+	}
+	suite := schema.Suite{Name: "typed", SchemaVersion: 1, Cases: []schema.Case{{
+		Name: "c", Steps: []schema.Step{
+			{Call: &schema.CallOp{Tool: "fetch"}, Capture: []schema.Capture{
+				{Name: "id", Path: "$.result.structured.id"},
+				{Name: "flag", Path: "$.result.structured.flag"},
+				{Name: "nothing", Path: "$.result.structured.nothing"},
+				{Name: "obj", Path: "$.result.structured.obj"},
+				{Name: "arr", Path: "$.result.structured.arr"},
+				{Name: "name", Path: "$.result.structured.name"},
+			}},
+			{Call: &schema.CallOp{Tool: "whole", Arguments: []byte(
+				`{"id":"${id}","flag":"${flag}","nothing":"${nothing}","obj":"${obj}","arr":"${arr}","name":"${name}"}`,
+			)}},
+			{Call: &schema.CallOp{Tool: "embedded", Arguments: []byte(`{"id":"id-${id}"}`)}},
+		},
+	}}}
+	rep := runner.Run(context.Background(), runner.Deps{Connector: &fakeConn{sess: sess}}, suite, runner.Request{Jobs: 1})
+	if rep.Status != "pass" {
+		t.Fatalf("%+v", rep)
+	}
+	want := []string{
+		`{}`,
+		`{"arr":[1,2],"flag":true,"id":42,"name":"abc","nothing":null,"obj":{"a":1}}`,
+		`{"id":"id-42"}`,
+	}
+	got := rec.all()
+	if len(got) != len(want) {
+		t.Fatalf("recorded %d calls: %v", len(got), got)
+	}
+	for i := range want {
+		if string(got[i]) != want[i] {
+			t.Errorf("call %d sent %s, want %s", i, got[i], want[i])
+		}
+	}
+}
+
+func TestCaptureKeepsEveryDigitOfALargeWholeNumber(t *testing.T) {
+	rec := &callRecorder{}
+	sess := &fakeSess{
+		info: labInfo(),
+		rec:  rec,
+		tool: model.ToolResult{
+			// 2^54 + 1 does not survive a float64 round trip.
+			Structured: json.RawMessage(`{"count":18014398509481985}`),
+			Content:    []model.Content{{Kind: model.ContentText, Text: "ok"}},
+		},
+	}
+	suite := schema.Suite{Name: "exact", SchemaVersion: 1, Cases: []schema.Case{{
+		Name: "c", Steps: []schema.Step{
+			{Call: &schema.CallOp{Tool: "fetch"}, Capture: []schema.Capture{
+				{Name: "count", Path: "$.result.structured.count"},
+			}},
+			{Call: &schema.CallOp{Tool: "send", Arguments: []byte(`{"count":"${count}"}`)}, Assert: []schema.Assertion{
+				{Equal: &schema.EqualAssert{Path: "$.result.structured.count", Value: "${count}"}},
+				{Schema: &schema.SchemaAssert{Path: "$.result.structured", Schema: json.RawMessage(
+					`{"type":"object","properties":{"count":{"type":"integer"}}}`)}},
+			}},
+		},
+	}}}
+	rep := runner.Run(context.Background(), runner.Deps{Connector: &fakeConn{sess: sess}}, suite, runner.Request{Jobs: 1})
+	if rep.Status != "pass" {
+		t.Fatalf("%+v", rep)
+	}
+	got := rec.all()
+	want := `{"count":18014398509481985}`
+	if len(got) != 2 || string(got[0]) != `{}` || string(got[1]) != want {
+		t.Fatalf("recorded %v, want an empty first call and %s second", got, want)
+	}
+}
+
+func TestStringCaptureAndSecretArgumentsUnchanged(t *testing.T) {
+	rec := &callRecorder{}
+	sess := &fakeSess{
+		info: labInfo(),
+		rec:  rec,
+		tool: model.ToolResult{
+			Structured: json.RawMessage(`{"name":"abc"}`),
+			Content:    []model.Content{{Kind: model.ContentText, Text: "ok"}},
+		},
+	}
+	suite := schema.Suite{
+		Name: "unchanged", SchemaVersion: 1,
+		Secrets: map[string]schema.Secret{"token": {FromEnv: "MCPDEV_TEST_TOKEN"}},
+		Cases: []schema.Case{{
+			Name: "c", Steps: []schema.Step{
+				{Call: &schema.CallOp{Tool: "fetch"}, Capture: []schema.Capture{
+					{Name: "name", Path: "$.result.structured.name"},
+				}},
+				{Call: &schema.CallOp{Tool: "echo", Arguments: []byte(
+					`{"name":"${name}","token":"${secrets.token}","greeting":"hi ${name}"}`,
+				)}},
+			},
+		}},
+	}
+	rep := runner.Run(context.Background(), runner.Deps{Connector: &fakeConn{sess: sess}}, suite,
+		runner.Request{Jobs: 1, Env: map[string]string{"MCPDEV_TEST_TOKEN": "s3cret"}})
+	if rep.Status != "pass" {
+		t.Fatalf("%+v", rep)
+	}
+	got := rec.all()
+	want := `{"greeting":"hi abc","name":"abc","token":"s3cret"}`
+	if len(got) != 2 {
+		t.Fatalf("recorded %d calls: %v", len(got), got)
+	}
+	if string(got[1]) != want {
+		t.Fatalf("call sent %s, want %s", got[1], want)
 	}
 }
 

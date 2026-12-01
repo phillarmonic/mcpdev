@@ -19,7 +19,10 @@ type bindings struct {
 	capture map[string]any
 }
 
-func (b *bindings) lookup(name string) (string, error) {
+// lookupValue resolves one placeholder without stringifying it. Variables and
+// secrets are strings by definition; a capture keeps the JSON type it was read
+// with, so a whole-value placeholder can send a number, a boolean, or null.
+func (b *bindings) lookupValue(name string) (any, error) {
 	key := name
 	secret := false
 	if len(name) > 8 && name[:8] == "secrets." {
@@ -29,7 +32,7 @@ func (b *bindings) lookup(name string) (string, error) {
 	if secret {
 		v, ok := b.secrets[key]
 		if !ok {
-			return "", errclass.Usage{Msg: "missing secret " + key}
+			return nil, errclass.Usage{Msg: "missing secret " + key}
 		}
 		return v, nil
 	}
@@ -37,9 +40,28 @@ func (b *bindings) lookup(name string) (string, error) {
 		return v, nil
 	}
 	if v, ok := b.capture[key]; ok {
-		return fmt.Sprint(v), nil
+		return v, nil
 	}
-	return "", errclass.Usage{Msg: "unknown interpolation ${" + name + "}"}
+	return nil, errclass.Usage{Msg: "unknown interpolation ${" + name + "}"}
+}
+
+// lookup is the string form used wherever a placeholder is embedded in text.
+func (b *bindings) lookup(name string) (string, error) {
+	v, err := b.lookupValue(name)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprint(v), nil
+}
+
+// singlePlaceholder reports the binding name when s is exactly one placeholder
+// token and nothing else, the case where the captured JSON type is preserved.
+func singlePlaceholder(s string) (string, bool) {
+	loc := interpRE.FindStringSubmatchIndex(s)
+	if loc == nil || loc[0] != 0 || loc[1] != len(s) {
+		return "", false
+	}
+	return s[loc[2]:loc[3]], true
 }
 
 func (b *bindings) interpString(s string) (string, error) {
@@ -58,6 +80,9 @@ func (b *bindings) interpString(s string) (string, error) {
 func (b *bindings) interpValue(v any) (any, error) {
 	switch t := v.(type) {
 	case string:
+		if name, ok := singlePlaceholder(t); ok {
+			return b.lookupValue(name)
+		}
 		return b.interpString(t)
 	case map[string]any:
 		out := make(map[string]any, len(t))

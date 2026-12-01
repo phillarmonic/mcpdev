@@ -12,6 +12,7 @@ import (
 	json "encoding/json/v2"
 
 	"github.com/phillarmonic/mcpdev/internal/errclass"
+	"github.com/phillarmonic/mcpdev/internal/jsonlit"
 )
 
 func loadJSONObject(req Request) (map[string]any, error) {
@@ -21,9 +22,17 @@ func loadJSONObject(req Request) (map[string]any, error) {
 	}
 	out := map[string]any{}
 	if len(bytesTrim(raw)) > 0 {
-		if err := json.Unmarshal(raw, &out); err != nil {
+		// Decode once, keeping number literals intact. A second decode into
+		// float64 would round a whole number above 2^53 before it is sent.
+		v, err := jsonlit.Decode(raw)
+		if err != nil {
 			return nil, errclass.Usage{Err: err, Msg: "--args"}
 		}
+		obj, ok := v.(map[string]any)
+		if !ok {
+			return nil, errclass.Usage{Msg: "--args must be a JSON object"}
+		}
+		out = obj
 	}
 	for _, pair := range req.ArgPairs {
 		k, v, ok := strings.Cut(pair, "=")

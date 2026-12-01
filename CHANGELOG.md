@@ -2,17 +2,23 @@
 
 Keep this file in reverse chronological order. Every release that changes the MCP protocol matrix or the on-disk snapshot schema must name those changes in the notes (eras `2025-11-25` and `2026-07-28`; snapshot `schema_version` is currently `1`). Do not describe a schema bump as a compatible no-op.
 
-## Unreleased
+## 0.2.0 - 2026-12-01
 
 ### Added
 
 - An [AI agents](docs/guides/ai-agents.md) guide describing the public `mcpdev` Repertoire skill, the managed `AGENTS.md` pointer, and the `setup-mcpdev` action it shares a release with.
+- Typed substitution for scenario captures: a suite argument that is exactly one `${capture}` placeholder sends the captured JSON type instead of its string form, so a captured id reaches an integer field as a number.
+- Exact-number preservation: a captured whole number keeps every source digit, including values above 2^53 that `float64` would round.
+- The fixture laboratory's `typed` tool answers `-32602` naming the field when an argument's JSON kind does not match its declared schema, so a suite that sends a string where an integer is declared fails at the call.
 
 ### Fixed
 
 - A stdio child that exits before writing JSON-RPC now reports a connection failure when the OS closes the pipe first, instead of an internal error.
+- A captured whole number above 2^53 keeps every source digit on its way into a tool argument, because the runner and the `--args` decode now read the literal number text instead of rounding it through `float64`.
 
 ### Changed
+
+- Typed capture changes what a string field receives: a whole-token numeric capture now sends a number instead of its string form, so the field schema decides whether the call succeeds. Placeholders embedded in longer strings, variables, and secrets still send text.
 
 ## 0.1.1 - 2026-11-10
 
