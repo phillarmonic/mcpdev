@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://phillarmonic.dev/mcpdev/scenario/suite.v1.json",
+  "$id": "https://phillarmonic.github.io/mcpdev/schema/suite.v1.json",
   "title": "mcpdev scenario suite",
   "type": "object",
   "additionalProperties": false,
@@ -32,7 +32,7 @@
   },
   "$defs": {
     "duration": { "type": "string", "pattern": "^[0-9]+(ns|us|µs|ms|s|m|h)$" },
-    "jsonPath": { "type": "string", "pattern": "^(\$|/).+" },
+    "jsonPath": { "type": "string", "pattern": "^(\\$|/).+" },
     "target": {
       "type": "object",
       "additionalProperties": false,

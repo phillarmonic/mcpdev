@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The scenario suite JSON Schema is published at [suite.v1.json](https://phillarmonic.github.io/mcpdev/schema/suite.v1.json), beside the `mcpdev.toml` schema, and its `$id` now names that URL instead of the unresolvable `phillarmonic.dev`. A YAML suite can point an editor at it with `# yaml-language-server: $schema=...` on the first line. Publishing exposed that the file had never been parsed: a `jsonPath` pattern carried a bare `\$` escape, so the document was not valid JSON. A test now parses the embedded schema, pins `$id`, and fails when the site copy drifts.
+
 ### Fixed
 
 ## [0.2.1] - 2026-12-01

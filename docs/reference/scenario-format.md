@@ -27,7 +27,13 @@ YAML or JSON. The first non-space byte `{` or `[` selects JSON; anything else is
 | `setup` / `cleanup` | Optional hooks (see below). |
 | `cases` | Non-empty. Unique `name`. Each case has a non-empty `steps` list. |
 
-The published JSON Schema is `internal/scenario/schema/suite.v1.json` (also `schema.FormalJSON`).
+The published JSON Schema is [suite.v1.json](https://phillarmonic.github.io/mcpdev/schema/suite.v1.json), byte-identical to `internal/scenario/schema/suite.v1.json` (also `schema.FormalJSON`); a test fails if the two drift. A YAML suite can hand it to an editor on the first line:
+
+```yaml
+# yaml-language-server: $schema=https://phillarmonic.github.io/mcpdev/schema/suite.v1.json
+```
+
+JSON has no comment syntax, so a JSON suite needs the association in the editor rather than in the file.
 
 ### Target
 
