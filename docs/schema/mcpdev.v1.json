@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phillarmonic.github.io/mcpdev/schema/mcpdev.v1.json",
+  "title": "mcpdev configuration",
+  "description": "Editor schema for an mcpdev.toml document with version = 1. It covers keys, types, enums, the exactly-one-source rule, and the cert_file/key_file pairing. Interpolation, inline-secret refusal, URL policy, and loopback rules are enforced at load time and cannot be expressed here.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor hint. Accepted and ignored by mcpdev so a JSON-style header can stay in the file; the canonical form is the '#:schema <url>' comment on the first line."
+    },
+    "version": {
+      "const": 1,
+      "default": 1,
+      "description": "Config document version. A document without it is treated as version 1."
+    },
+    "protocol": {
+      "enum": ["auto", "2025-11-25", "2026-07-28"],
+      "default": "auto"
+    },
+    "timeout": {
+      "$ref": "#/$defs/duration",
+      "default": "30s"
+    },
+    "connect_timeout": {
+      "$ref": "#/$defs/duration",
+      "default": "15s"
+    },
+    "format": {
+      "enum": ["human", "json"],
+      "default": "human"
+    },
+    "insecure": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allow non-loopback http and skipped TLS verification for every profile in this file."
+    },
+    "allow_http_sse": {
+      "type": "boolean",
+      "default": false,
+      "description": "Accepted as an explicit key. HTTP+SSE remains unimplemented."
+    },
+    "sensitive": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Extra header and environment names to redact."
+    },
+    "profiles": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[^.]+$",
+        "description": "Profile names are one bare segment. A dot would read as another table section."
+      },
+      "additionalProperties": { "$ref": "#/$defs/profile" }
+    }
+  },
+  "$defs": {
+    "duration": {
+      "type": "string",
+      "pattern": "^(0|[+-]?([0-9]+(\\.[0-9]+)?(ns|us|µs|μs|ms|s|m|h))+)$",
+      "description": "A Go duration: a number and unit for each component, such as 10s, 1m30s, or 500ms. Unitless zero is the only value without a unit.",
+      "examples": ["30s", "1m30s", "500ms", "0"]
+    },
+    "stringMap": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Keys are literal header or environment names; values are strings."
+    },
+    "headerEnvMap": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 },
+      "description": "Header name to the environment variable that supplies it. The variable name is required, which is stricter than headers or env."
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Streamable HTTP endpoint. Interpolation is allowed. Non-loopback http needs insecure = true."
+        },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "stdio argv array, never a shell string."
+        },
+        "connector": {
+          "type": "string",
+          "minLength": 1,
+          "not": { "const": "grpc" },
+          "description": "A registered connector name, such as stdio, http, or a custom extension. grpc is not a standard MCP transport."
+        },
+        "cwd": {
+          "type": "string",
+          "description": "Working directory for a stdio profile. Interpolation is allowed."
+        },
+        "origin": {
+          "type": "string"
+        },
+        "protocol": {
+          "enum": ["auto", "2025-11-25", "2026-07-28"],
+          "default": "auto"
+        },
+        "insecure": {
+          "type": "boolean",
+          "default": false
+        },
+        "headers": { "$ref": "#/$defs/stringMap" },
+        "header_env": { "$ref": "#/$defs/headerEnvMap" },
+        "env": { "$ref": "#/$defs/stringMap" },
+        "tls": { "$ref": "#/$defs/tls" }
+      },
+      "oneOf": [
+        { "required": ["command"] },
+        { "required": ["url"] },
+        { "required": ["connector"] }
+      ]
+    },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ca_file": { "type": "string" },
+        "cert_file": { "type": "string" },
+        "key_file": { "type": "string" },
+        "insecure": { "type": "boolean", "default": false }
+      },
+      "dependentRequired": {
+        "cert_file": ["key_file"],
+        "key_file": ["cert_file"]
+      },
+      "description": "PEM paths only. Inline PEM is refused at load time."
+    }
+  }
+}

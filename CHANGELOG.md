@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `xdrun prepare-release` cuts a release from the changelog: it refuses a version that is already tagged, promotes `Unreleased` into a dated section, aligns the version in every file, and runs `xdrun ci`. `xdrun release-notes` turns the promoted section into the GitHub release body, so the release page describes the change instead of listing pull request titles.
+- A published [JSON Schema for `mcpdev.toml`](https://phillarmonic.github.io/mcpdev/schema/mcpdev.v1.json), pointed at from the first line with `#:schema`. Editors complete and validate profiles while the file is typed. A `"$schema"` key is accepted and ignored for the JSON-style habit; neither form replaces the load-time checks for interpolation, secrets, or URL policy.
 
 ### Fixed
 

@@ -74,6 +74,14 @@ func applyKey(out *File, profile, section, key string, val value) error {
 
 func applyTop(out *File, key string, val value) error {
 	switch key {
+	case "$schema":
+		// An editor hint, accepted so a JSON-style header can stay in the file
+		// that other tools expect. The published schema is what validates the
+		// document; mcpdev only checks that the value is a string. The
+		// canonical form remains the "#:schema <url>" comment.
+		if _, err := requireString(val, key); err != nil {
+			return err
+		}
 	case "version":
 		n, err := requireInt(val, key)
 		if err != nil {

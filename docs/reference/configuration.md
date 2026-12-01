@@ -15,6 +15,22 @@ mcpdev loads a versioned TOML file so you can reuse named stdio, HTTP, and custo
 
 A missing default user file is skipped. A missing project file is skipped. `MCPDEV_CONFIG` pointing at a missing path is a usage error and names that path.
 
+## Editor schema
+
+A published JSON Schema teaches an editor the document shape while you type. Point the file at it with a schema comment on the first line:
+
+```toml
+#:schema https://phillarmonic.github.io/mcpdev/schema/mcpdev.v1.json
+```
+
+VS Code with Even Better TOML, the JetBrains TOML plugin, and the Taplo CLI all read `#:schema`. A JSON-style header is also accepted and ignored, for the habit carried over from other tools:
+
+```toml
+"$schema" = "https://phillarmonic.github.io/mcpdev/schema/mcpdev.v1.json"
+```
+
+The URL is versioned with the config version. `mcpdev.v1.json` describes `version = 1`; a future config version publishes a new file rather than changing this one. The schema checks keys, types, the `protocol` and `format` values, the exactly-one-source rule, and the `cert_file`/`key_file` pairing. Interpolation, inline-secret refusal, URL policy, and the loopback rule run at load time in mcpdev, so the schema cannot replace those errors.
+
 ## Precedence (highest wins)
 
 1. Command-line flags for the current process
