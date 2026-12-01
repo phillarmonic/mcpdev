@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	defaultVersion = "0.1.1"
+	defaultVersion = "0.2.0"
 	unknown        = "unknown"
 
 	// PolicyUnknown means this binary was not stamped (typical `go run` / local build).

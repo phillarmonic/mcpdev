@@ -5,6 +5,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 )
 
@@ -87,8 +88,97 @@ func handleCall(d Descriptor, state *SessionState, req Request) Response {
 			"content": []map[string]any{{"type": "text", "text": "failed"}},
 			"isError": true,
 		})
+	case "typed":
+		return handleTyped(req, p.Arguments)
 	default:
 		return rpcError(req.ID, codeInvalidParams, fmt.Sprintf("unknown tool %q", p.Name), nil)
+	}
+}
+
+// handleTyped enforces the declared argument types a real server would
+// enforce. A decoded JSON kind that disagrees with the schema is an
+// invalid-params error naming the field, so a stringified capture fails inside
+// mcpdev. The accepted values come back as structured content, which lets a
+// scenario capture the number and send it on.
+func handleTyped(req Request, args map[string]any) Response {
+	count, err := typedInteger(args, "count")
+	if err != nil {
+		return rpcError(req.ID, codeInvalidParams, err.Error(), nil)
+	}
+	flag, err := typedBool(args, "flag")
+	if err != nil {
+		return rpcError(req.ID, codeInvalidParams, err.Error(), nil)
+	}
+	meta, err := typedObject(args, "meta")
+	if err != nil {
+		return rpcError(req.ID, codeInvalidParams, err.Error(), nil)
+	}
+	return rpcResult(req.ID, map[string]any{
+		"content": []map[string]any{{"type": "text", "text": "typed"}},
+		"structuredContent": map[string]any{
+			"count": count,
+			"flag":  flag,
+			"meta":  meta,
+		},
+	})
+}
+
+func typedInteger(args map[string]any, name string) (float64, error) {
+	v, ok := args[name]
+	if !ok {
+		return 0, fmt.Errorf("%s: expected integer, missing", name)
+	}
+	n, ok := v.(float64)
+	if !ok {
+		return 0, fmt.Errorf("%s: expected integer, got %s", name, jsonKind(v))
+	}
+	if math.Trunc(n) != n || math.IsInf(n, 0) {
+		return 0, fmt.Errorf("%s: expected integer, got number %v", name, n)
+	}
+	return n, nil
+}
+
+func typedBool(args map[string]any, name string) (bool, error) {
+	v, ok := args[name]
+	if !ok {
+		return false, fmt.Errorf("%s: expected boolean, missing", name)
+	}
+	b, ok := v.(bool)
+	if !ok {
+		return false, fmt.Errorf("%s: expected boolean, got %s", name, jsonKind(v))
+	}
+	return b, nil
+}
+
+func typedObject(args map[string]any, name string) (map[string]any, error) {
+	v, ok := args[name]
+	if !ok {
+		return nil, fmt.Errorf("%s: expected object, missing", name)
+	}
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("%s: expected object, got %s", name, jsonKind(v))
+	}
+	return m, nil
+}
+
+// jsonKind names the decoded JSON type a value arrived as.
+func jsonKind(v any) string {
+	switch v.(type) {
+	case nil:
+		return "null"
+	case bool:
+		return "boolean"
+	case float64:
+		return "number"
+	case string:
+		return "string"
+	case []any:
+		return "array"
+	case map[string]any:
+		return "object"
+	default:
+		return fmt.Sprintf("%T", v)
 	}
 }
 

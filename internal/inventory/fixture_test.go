@@ -30,7 +30,8 @@ func TestCollectLegacyPaginateFixture(t *testing.T) {
 	if inv.Incomplete {
 		t.Fatalf("paginate fixture must finish: %+v", inv)
 	}
-	if inv.Tools.ItemCount != 6 || inv.Tools.Pages != 3 {
+	// echo, fail and typed plus ExtraTools: 4, two per page.
+	if inv.Tools.ItemCount != 7 || inv.Tools.Pages != 4 {
 		t.Fatalf("tools: %+v", inv.Tools)
 	}
 	if inv.Tools.Tools[0].Name != "echo" || inv.Tools.Tools[0].Description == "" {

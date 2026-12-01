@@ -20,6 +20,9 @@ type Result struct {
 	Diff     string `json:"diff,omitzero"`
 }
 
+// compact renders a value as JSON for comparison and evidence. A
+// jsonlit.Number marshals back to the source text it was decoded from, so a
+// preserved literal compares and prints as that text, not a rounded float64.
 func compact(v any) string {
 	b, err := json.Marshal(v, json.Deterministic(true))
 	if err != nil {

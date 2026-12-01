@@ -1,6 +1,10 @@
 package assert
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/phillarmonic/mcpdev/internal/jsonlit"
+)
 
 func matchSchema(value, schema any) string {
 	sch, ok := schema.(map[string]any)
@@ -60,6 +64,8 @@ func jsonType(v any) string {
 		return "string"
 	case float64:
 		return "number"
+	case jsonlit.Number:
+		return "number"
 	case int, int64:
 		return "integer"
 	case map[string]any:
@@ -77,6 +83,8 @@ func isInt(v any) bool {
 		return n == float64(int64(n))
 	case int, int64:
 		return true
+	case jsonlit.Number:
+		return n.IsInt()
 	default:
 		return false
 	}

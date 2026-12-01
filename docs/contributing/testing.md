@@ -41,7 +41,7 @@ default.
 
 Stable inventory (every well-formed catalog that advertises primitives):
 
-- Tools: `echo`, `fail` (`isError: true`). Pagination fixtures add `extra-00`…
+- Tools: `echo`, `fail` (`isError: true`), and `typed` (declares an integer `count`, a boolean `flag`, and an object `meta`; a mismatched JSON kind is `-32602` naming the field). Pagination fixtures add `extra-00`…
 - Prompt: `greet` with required argument `name`
 - Resources: `fixture://stable/note` (text body `stable-note`) and `fixture://stable/blob` (binary, `application/octet-stream`)
 - Template: `fixture://items/{id}`

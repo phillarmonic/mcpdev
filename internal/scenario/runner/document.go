@@ -1,10 +1,9 @@
 package runner
 
 import (
-	jsonv2 "encoding/json/v2"
-
 	"github.com/phillarmonic/mcpdev/internal/app/inspect"
 	"github.com/phillarmonic/mcpdev/internal/app/invoke"
+	"github.com/phillarmonic/mcpdev/internal/jsonlit"
 	"github.com/phillarmonic/mcpdev/internal/model"
 )
 
@@ -56,8 +55,10 @@ func callDoc(res invoke.Result) (map[string]any, string) {
 			"content": contentBlocks(res.Tool.Content),
 		}
 		if len(res.Tool.Structured) > 0 {
-			var v any
-			if err := jsonv2.Unmarshal(res.Tool.Structured, &v); err == nil {
+			// Decode with jsonlit so a captured number keeps its source text.
+			// A whole number above 2^53 would round through float64 and a
+			// capture that re-sends it would silently change the value.
+			if v, err := jsonlit.Decode(res.Tool.Structured); err == nil {
 				result["structured"] = v
 			}
 		}

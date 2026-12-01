@@ -49,9 +49,22 @@ func stableTools(extra int) []Tool {
 			"text": map[string]any{"type": "string"},
 		},
 	}
+	// typedSchema declares three argument types so a suite that stringifies a
+	// captured value is refused here instead of passing and failing at a real
+	// server.
+	typedSchema := map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"count": map[string]any{"type": "integer"},
+			"flag":  map[string]any{"type": "boolean"},
+			"meta":  map[string]any{"type": "object"},
+		},
+		"required": []string{"count", "flag", "meta"},
+	}
 	tools := []Tool{
 		{Name: "echo", Description: "Echo the text argument", InputSchema: schema},
 		{Name: "fail", Description: "Return isError true", InputSchema: schema},
+		{Name: "typed", Description: "Echo a typed argument trio, refusing a mismatched JSON kind", InputSchema: typedSchema},
 	}
 	for i := range extra {
 		tools = append(tools, Tool{
