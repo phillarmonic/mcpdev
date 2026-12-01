@@ -4,7 +4,7 @@ icon: lucide/download
 
 # Installation
 
-mcpdev is a single Go binary. Supported operating systems are **Linux**, **macOS**, and **Windows** (amd64 and arm64). The module requires **Go 1.27** (`go 1.27.3` in `go.mod`).
+mcpdev is a single Go binary. Supported operating systems are **Linux**, **macOS**, and **Windows** (amd64 and arm64). The module requires **Go 1.27** (`go 1.27.4` in `go.mod`).
 
 ## go install
 
