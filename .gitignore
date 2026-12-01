@@ -312,6 +312,7 @@ Icon[
 
 # Generated project output
 bin/
+build/
 dist/
 graphify-out/
 artifacts/conformance/

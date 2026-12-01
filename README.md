@@ -128,6 +128,8 @@ xdrun ci
 
 `xdrun ci` is the required quality gate (format, vet, lint, tests, build, security, vulnerabilities, documentation). Do not tag, push, or publish from this workflow unless the repository owner asks for that specific action.
 
+Cut a release with `xdrun prepare-release version=X.Y.Z`. It refuses a version that is already tagged, promotes `Unreleased` into a dated changelog section, aligns every version site, and runs the gate. Commit the prepared tree, then tag that commit; the release workflow writes the GitHub release body from the promoted section with `xdrun release-notes`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
