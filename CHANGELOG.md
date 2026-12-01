@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+### Fixed
+
+## [0.2.1] - 2026-12-01
+
+### Added
+
 - `xdrun prepare-release` cuts a release from the changelog: it refuses a version that is already tagged, promotes `Unreleased` into a dated section, aligns the version in every file, and runs `xdrun ci`. `xdrun release-notes` turns the promoted section into the GitHub release body, so the release page describes the change instead of listing pull request titles.
 - A published [JSON Schema for `mcpdev.toml`](https://phillarmonic.github.io/mcpdev/schema/mcpdev.v1.json), pointed at from the first line with `#:schema`. Editors complete and validate profiles while the file is typed. A `"$schema"` key is accepted and ignored for the JSON-style habit; neither form replaces the load-time checks for interpolation, secrets, or URL policy.
 
@@ -44,6 +50,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Stdio shutdown errors and watch notes include the child's stderr tail when the child dies during shutdown.
 
-[Unreleased]: https://github.com/phillarmonic/mcpdev/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/phillarmonic/mcpdev/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/phillarmonic/mcpdev/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/phillarmonic/mcpdev/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/phillarmonic/mcpdev/compare/v0.1.0...v0.1.1

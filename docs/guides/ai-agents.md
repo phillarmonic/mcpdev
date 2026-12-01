@@ -74,7 +74,7 @@ archive, checks it against `SHA256SUMS`, and puts `mcpdev` on `PATH`:
 ```yaml
 - uses: phillarmonic/setup-mcpdev@v1
   with:
-    version: 'v0.2.0'
+    version: 'v0.2.1'
 - run: mcpdev diff testdata/mcpdev/baseline.json --command ./bin/server
 ```
 
