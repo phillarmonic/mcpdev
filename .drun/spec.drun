@@ -14,6 +14,17 @@ project "mcpdev" version "0.2.0":
     gosec provision
     govulncheck provision
 
+  scm:
+    git:
+      github:
+        mcpdev:
+          default: https
+          https: "https://github.com/phillarmonic/mcpdev.git"
+          ssh: "git@github.com:phillarmonic/mcpdev.git"
+          cli:
+            repository: "phillarmonic/mcpdev"
+            host: "github.com"
+
 task "default" means "Show available project automation":
   info "Run xdrun --list to inspect tasks"
 
@@ -75,6 +86,41 @@ task "matrix" means "Run process, transport, and watch tests on this OS":
 
 task "pack" means "Build checksummed release archives into dist":
   run "go run ./internal/release/cmd/pack"
+
+task "prepare-release" means "Prepare and verify a developer-selected release version":
+  requires $version as string matching semver_optional_v
+  set $release_version to "{$version without prefix 'v'}"
+  confirm "Prepare release v{$release_version}?" defaults to "yes"
+  step "Preflight. Proposed version: v{$release_version}"
+  git ensure $release_version is newer than latest version from mcpdev
+  step "Promoting the changelog and aligning every version site"
+  promote changelog "CHANGELOG.md" to version "{$release_version}"
+  update project version to "{$release_version}"
+  update match "(?m)^\tdefaultVersion = \x22(?P<value>[^\x22]+)\x22$" in "internal/version/info.go" to "{$release_version}" or fail
+  update match "(?m)^\t\tident\.Version = \x22(?P<value>[^\x22]+)\x22$" in "internal/protocol/client.go" to "{$release_version}" or fail
+  update match "(?m)^\t\tver = \x22(?P<value>[^\x22]+)\x22$" in "internal/protocol/modern/meta.go" to "{$release_version}" or fail
+  update match "(?m)^\treturn \x22(?P<value>[^\x22]+)\x22$" in "internal/snapshot/meta.go" to "{$release_version}" or fail
+  update match "(?m)^\treturn \x22(?P<value>[^\x22]+)\x22$" in "internal/snapshot/store.go" to "{$release_version}" or fail
+  update match "(?m)^version = \x22(?P<value>[^\x22]+)\x22$" in "pyproject.toml" to "{$release_version}" or fail
+  # The lock's project entry is bumped in place: `uv lock` also prunes an
+  # unrelated platform wheel, which is churn a release commit should not carry.
+  update match "name = \x22mcpdev\x22\nversion = \x22(?P<value>[^\x22]+)\x22" in "uv.lock" to "{$release_version}" or fail
+  update match "(?m)^    version: 'v(?P<value>[0-9]+\.[0-9]+\.[0-9]+)'$" in "docs/guides/ai-agents.md" to "{$release_version}" or fail
+  update match "(?m)^\| `v(?P<value>[0-9]+\.[0-9]+\.[0-9]+)` \| Exact tag \|$" in "docs/guides/github-actions.md" to "{$release_version}" or fail
+  update match "(?m)^    version: 'v(?P<value>[0-9]+\.[0-9]+\.[0-9]+)'$" in "docs/guides/github-actions.md" to "{$release_version}" or fail
+  update match "(?m)^\| `version` \| Installed binary version, without the `v` prefix \(`(?P<value>[0-9]+\.[0-9]+\.[0-9]+)`\) \|$" in "docs/guides/github-actions.md" to "{$release_version}" or fail
+  update match "(?m)^go install github\.com/phillarmonic/mcpdev/cmd/mcpdev@v(?P<value>[0-9]+\.[0-9]+\.[0-9]+)$" in "docs/reference/installation.md" to "{$release_version}" or fail
+  update match "`go run` reports version `(?P<value>[0-9]+\.[0-9]+\.[0-9]+)` with policy `unknown`" in "docs/reference/installation.md" to "{$release_version}" or fail
+  update match "(?m)^    version: 'v(?P<value>[0-9]+\.[0-9]+\.[0-9]+)'$" in "docs/reference/installation.md" to "{$release_version}" or fail
+  step "Running the quality gate on the release commit"
+  call task ci
+  success "Release {$release_version} is prepared. Review, commit, then tag the commit to publish."
+
+task "release-notes" means "Write the GitHub release body from the promoted changelog section":
+  requires $version as string matching semver_optional_v
+  set $release_version to "{$version without prefix 'v'}"
+  run "uv run --no-project python scripts/release_notes.py --version {$release_version} --out build/release-notes.md"
+  success "Release notes for {$release_version} written to build/release-notes.md"
 
 task "ci" mode "ci" means "Run all required project checks":
   call task "vet"
