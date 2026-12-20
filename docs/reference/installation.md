@@ -6,6 +6,16 @@ icon: lucide/download
 
 mcpdev is a single Go binary. Supported operating systems are **Linux**, **macOS**, and **Windows** (amd64 and arm64). The module requires **Go 1.27** (`go 1.27` in `go.mod`).
 
+## Ask your coding agent to set it up
+
+Give a coding agent this prompt:
+
+```
+Read https://phillarmonic.github.io/mcpdev/llms.txt and set me up with mcpdev.
+```
+
+The agent follows [llms.txt](https://phillarmonic.github.io/mcpdev/llms.txt) to check for an existing install, install the binary, add the skill with your approval, and verify `mcpdev version`. The sections below cover installing and pinning it yourself.
+
 ## go install
 
 ```bash

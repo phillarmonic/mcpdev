@@ -37,7 +37,13 @@ so it reaches for `mcpdev` instead of writing a throwaway client.
 
 ## Install
 
-Requires Go 1.27. Linux, macOS, and Windows are supported on amd64 and arm64.
+Ask your coding agent to set it up:
+
+```
+Read https://phillarmonic.github.io/mcpdev/llms.txt and set me up with mcpdev.
+```
+
+Or install it yourself. Requires Go 1.27. Linux, macOS, and Windows are supported on amd64 and arm64.
 
 ```bash
 go install github.com/phillarmonic/mcpdev/cmd/mcpdev@latest

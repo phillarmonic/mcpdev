@@ -10,7 +10,13 @@ mcpdev is a Go command-line client. It treats MCP **2025-11-25** (stateful initi
 
 ## Install
 
-Requires **Go 1.27**. Linux, macOS, and Windows (amd64 and arm64) are supported.
+Ask your coding agent to set it up:
+
+```
+Read https://phillarmonic.github.io/mcpdev/llms.txt and set me up with mcpdev.
+```
+
+Or install it yourself. Requires **Go 1.27**. Linux, macOS, and Windows (amd64 and arm64) are supported.
 
 ```bash
 go install github.com/phillarmonic/mcpdev/cmd/mcpdev@latest

@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The docs site publishes `llms.txt` and `robots.txt`, and the README and install docs include a prompt asking a coding agent to read `llms.txt` and set up `mcpdev`.
+
 ### Fixed
 
 ## [0.3.0] - 2026-12-20

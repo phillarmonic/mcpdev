@@ -12,6 +12,16 @@ The rules that make that work are packaging, not guesswork. The `mcpdev` skill
 teaches an agent which target flags exist, which exit number means a truncated
 catalog, and which assertion paths fail quietly.
 
+## Ask an agent to set it up
+
+Give your coding agent this prompt:
+
+```
+Read https://phillarmonic.github.io/mcpdev/llms.txt and set me up with mcpdev.
+```
+
+The agent follows [llms.txt](https://phillarmonic.github.io/mcpdev/llms.txt) to check for an existing install, install the binary, and add the skill below with your approval. The file also covers the CLI contract, exit classes, configuration, and limits.
+
 ## Install the skill
 
 The skill lives in the [`phillarmonic/ai-skills`](https://github.com/phillarmonic/ai-skills)
