@@ -1,0 +1,235 @@
+# mcpdev
+
+> Command-line client for MCP servers: connect over stdio or Streamable HTTP, inspect tools, prompts, resources and templates, call them, snapshot and diff a public interface, run declarative scenarios, lint tool input schemas, and watch a rebuild without restarting an AI harness. MCP 2025-11-25 and 2026-07-28 are first-class wire eras. Linux, macOS and Windows on amd64 and arm64.
+
+Source and full docs: https://phillarmonic.github.io/mcpdev/
+
+You are setting mcpdev up for the person you work with. Make the smallest change that fits how they already work, and ask before changing their files.
+
+## Check
+
+Run `mcpdev version`. If it prints `0.3.0` or newer, skip to Set up.
+
+## Install
+
+With Go 1.27 or newer:
+
+```sh
+go install github.com/phillarmonic/mcpdev/cmd/mcpdev@latest
+mcpdev version
+```
+
+Pin a release tag when you need a known snapshot schema and protocol matrix:
+
+```sh
+go install github.com/phillarmonic/mcpdev/cmd/mcpdev@v0.3.0
+```
+
+From a checkout, run `go install ./cmd/mcpdev` or `xdrun install`.
+
+Release archives with `SHA256SUMS` are at https://github.com/phillarmonic/mcpdev/releases. Their names are `mcpdev_<version>_<os>_<arch>.tar.gz` for Linux and macOS and `.zip` for Windows; each contains one binary. Do not invent a curl-to-shell installer.
+
+In GitHub Actions, `phillarmonic/setup-mcpdev@v1` installs the release archive, verifies it against `SHA256SUMS`, and adds `mcpdev` to `PATH`:
+
+```yaml
+- uses: phillarmonic/setup-mcpdev@v1
+  with:
+    version: 'v0.3.0'
+```
+
+## Set up
+
+With their approval, install the `mcpdev` agent skill so an agent knows the CLI contract, exit classes and copyable profiles:
+
+```sh
+repertoire add mcpdev --catalog phillarmonic
+repertoire show mcpdev
+```
+
+Without `--target`, Repertoire detects existing agent configuration; `--target codex`, `--target claude`, `--target opencode` or `--target all` choose explicitly, and `--project` installs into the current Git worktree. The package writes a managed `AGENTS.md` pointer and includes reference files and scenario templates.
+
+mcpdev needs no host restart, browser, daemon or MCP client configuration to run. Each command opens one connection and exits.
+
+## Use
+
+### Target
+
+Pick exactly one target: `--command` (stdio argv, repeatable slots), `--url` (Streamable HTTP), or `--profile` (a profile from `mcpdev.toml` or user config). `--command` is always an argv array, never a shell string.
+
+```sh
+mcpdev --command ./bin/server inspect
+mcpdev -c go -c run -c ./cmd/server inspect tools
+mcpdev --url http://127.0.0.1:8080/mcp inspect prompts
+mcpdev --profile local inspect
+```
+
+Useful connection flags: `--env KEY=VALUE`, `--header 'Name: value'`, `--cwd`, `--timeout 10s`, `--connect-timeout 15s`, `--protocol auto|2025-11-25|2026-07-28`, `--insecure`, `--allow-http-sse`. Flags override `MCPDEV_*` environment variables, the nearest project `mcpdev.toml` or `.mcpdev.toml`, the user config, and built-in defaults.
+
+`--protocol auto` probes `server/discover` and may fall back to `initialize`. gRPC is not an MCP transport, and deprecated HTTP+SSE stays off unless `--allow-http-sse` is passed.
+
+### Output and exit classes
+
+stdout carries only the result (human text, one JSON document, a snapshot, or watch JSON Lines). stderr carries diagnostics, traces and child stderr. Use `--format json` for machine output and branch on exit classes instead of parsing stderr.
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | Success and complete |
+| `2` | Usage or configuration error |
+| `10` | Connection failure |
+| `20` | Protocol failure |
+| `30` | Assertion failure (`test`, `call --fail-on-tool-error`, or `lint` findings) |
+| `40` | Public interface changed at or above the diff threshold |
+| `60` | Incomplete or indeterminate result |
+| `70` | Internal error |
+
+An incomplete catalog sets `incomplete: true` with a non-empty `incomplete_reasons` array. `--allow-incomplete` turns exit `60` into `0` while keeping the flag visible in JSON; use it only when partial data is acceptable.
+
+### Inspect
+
+```sh
+mcpdev inspect --command ./bin/server
+mcpdev inspect tools --command ./bin/server
+mcpdev --format json --command ./bin/server --name grpc inspect tools
+mcpdev --command ./bin/server --expand inspect
+```
+
+Subcommands are `tools`, `prompts`, `resources`, `templates`, or omitted for all. `--name` filters names or URIs.
+
+### Lint tool schemas
+
+```sh
+mcpdev lint --command ./bin/server
+mcpdev --format json --command ./bin/server --name grpc lint
+```
+
+Findings carry a tool name, JSON Pointer, stable code and message. Codes are `array_items_missing`, `array_items_untyped` and `schema_invalid`. Any finding exits `30`; an incomplete tools catalog exits `60`.
+
+### Call, prompt, and read
+
+```sh
+mcpdev --command ./bin/weather call echo --args '{"text":"hi"}'
+mcpdev --command ./bin/weather call echo --args-file ./args.json
+mcpdev --command ./bin/weather call echo --arg text='"hi"' --fail-on-tool-error
+mcpdev --command ./bin/weather prompt greet --arg name=true
+mcpdev --command ./bin/weather read --template 'fixture://items/{id}' --arg 'id=a b'
+mcpdev --format json --command ./bin/weather read fixture://stable/blob --save ./out.bin
+```
+
+Tool input defaults to `{}`. `--args` accepts inline JSON, `@file`, or `-` for stdin; repeatable `--arg KEY=JSON` merges on top. Prompt and read-template arguments are strings. A tool setting `isError: true` is still a successful RPC (exit `0`) unless `--fail-on-tool-error` is passed.
+
+### Snapshot and diff
+
+```sh
+mcpdev snapshot --command ./bin/server --out testdata/mcpdev/baseline.json
+mcpdev diff testdata/mcpdev/baseline.json --command ./bin/server
+mcpdev diff --from-command ./bin/server-old --to-command ./bin/server-new
+mcpdev --format json diff --from testdata/mcpdev/baseline.json --to testdata/mcpdev/after.json
+```
+
+`snapshot` replaces `--out` atomically and stdout is always the snapshot JSON. On incomplete collection it writes a new path if possible, never replaces an existing baseline, and exits `60`.
+
+`diff` exits `40` at or above `--fail-on` (default `additive`; also `metadata` or `breaking`), `0` for no change or below threshold, and `60` when a side is incomplete. `--ignore /tools/echo/title` drops metadata at a JSON Pointer, and `--rename tools:old=new` maps identities before classification.
+
+### Declarative tests
+
+```sh
+mcpdev --command ./bin/server test testdata/scenarios/valid/stdio.json
+mcpdev --profile local test ./testdata/scenarios
+mcpdev --format json --jobs 2 --junit ./tmp/junit.xml test ./suite.yaml
+```
+
+Suites are YAML or JSON. Each case opens its own session and runs steps in order; cases run in parallel up to `--jobs` (default 4), while steps inside a case stay serial. Assertion failures exit `30`, unevaluable assertions exit `60`, and invalid suite files fail at load (exit `2`). `--junit` writes JUnit XML beside the normal result. `exec` hooks take argv arrays only.
+
+### Record and replay
+
+```sh
+mcpdev --record fixture.json --command ./bin/server inspect tools
+mcpdev --replay fixture.json inspect tools
+```
+
+Recording is opt-in. Fixtures are sanitized, and `--replay` is exclusive with `--command`, `--url` and `--profile`.
+
+### Watch and rebuild
+
+```sh
+mcpdev --command ./bin/weather watch \
+  --rebuild go --rebuild build --rebuild -o --rebuild ./bin/weather.partial --rebuild ./cmd/weather \
+  --staging ./bin/weather.partial --artifact ./bin/weather --debounce 200ms
+```
+
+Watch runs in the foreground. `--rebuild` is argv, never `sh -c`; a successful build renames staging onto the last-good artifact, while a failed build leaves the last good binary in place. The default readiness probe is a complete inventory; `--readiness scenario` uses named `--smoke` tools instead. `--fail-fast` exits after the first failed rebuild or probe, and `--exit-on-change` exits `40` when a ready generation changes the interface. Ctrl-C cancels in-flight builds and closes the child.
+
+### Configuration
+
+Put profiles in the nearest project `mcpdev.toml` or the user config (`$MCPDEV_CONFIG`, `$XDG_CONFIG_HOME/mcpdev/config.toml`, or `~/.config/mcpdev/config.toml`). Point editors at https://phillarmonic.github.io/mcpdev/schema/mcpdev.v1.json with `#:schema`.
+
+```toml
+version = 1
+protocol = "auto"
+timeout = "10s"
+
+[profiles.local]
+command = ["go", "run", "."]
+
+[profiles.http]
+url = "https://mcp.example.com/mcp"
+
+[profiles.http.header_env]
+Authorization = "MCPDEV_TOKEN"
+```
+
+Keep secrets out of config files: use `header_env`, `${NAME:?}` interpolation, or `--header`. Credential-shaped values are redacted in JSON, traces, snapshots, reports and fixtures.
+
+### In GitHub Actions
+
+```yaml
+- uses: phillarmonic/setup-mcpdev@v1
+  with:
+    version: 'v0.3.0'
+
+- name: Interface regression
+  run: |
+    go build -o ./bin/server ./cmd/server
+    mcpdev --format json diff testdata/mcpdev/baseline.json --command ./bin/server
+```
+
+Match exit `40` for an interface change and `60` for an indeterminate capture; do not scrape stderr.
+
+## Know what it does not do
+
+- No browser UI, hosted tunnel, background daemon, or LLM evaluation command.
+- gRPC is not a supported MCP transport. HTTP+SSE is deprecated and opt-in.
+- A tool error (`isError: true`) is not a process failure unless `--fail-on-tool-error` is passed.
+- An incomplete catalog is never reported as an empty successful one. Do not treat exit `60` as success.
+- Stdio commands start a new child process each time; there is no reusable session between commands.
+- Human output is for people. Use `--format json` when something will parse the result.
+
+## Docs
+
+- [Home](https://phillarmonic.github.io/mcpdev/): overview and quick start.
+- [AI agents](https://phillarmonic.github.io/mcpdev/guides/ai-agents/): the agent skill, traps it encodes, and CI use.
+- [CLI](https://phillarmonic.github.io/mcpdev/reference/cli/): commands, flags, output, configuration precedence, exit classes, failure modes and security.
+- [Installation](https://phillarmonic.github.io/mcpdev/reference/installation/): `go install`, release archives, build identity and platform notes.
+- [Compatibility](https://phillarmonic.github.io/mcpdev/reference/compatibility/): MCP 2025-11-25 and 2026-07-28 negotiation, fallback and incomplete results.
+- [Configuration](https://phillarmonic.github.io/mcpdev/reference/configuration/): `mcpdev.toml`, profiles, interpolation, auth and TLS.
+- [Stdio servers](https://phillarmonic.github.io/mcpdev/guides/stdio/): launching local binaries, `go run` and wrappers as argv.
+- [Streamable HTTP](https://phillarmonic.github.io/mcpdev/guides/http/): sessions, POST-only 2026-07-28, headers, auth and TLS.
+- [Inspect a server](https://phillarmonic.github.io/mcpdev/guides/inspect/): inventory collection, filtering, schema expansion and JSON output.
+- [Call, prompt and read](https://phillarmonic.github.io/mcpdev/guides/operations/): tool calls, prompts, resources, templates, binary output and size bounds.
+- [Protocol tracing](https://phillarmonic.github.io/mcpdev/guides/tracing/): opt-in stderr traces and JSON Lines waterfall.
+- [Snapshots and diffs](https://phillarmonic.github.io/mcpdev/guides/snapshots-and-diffs/): baselines, live-to-live diffs and CI thresholds.
+- [Declarative tests](https://phillarmonic.github.io/mcpdev/guides/testing/): scenario runs, failure classes, JUnit and security rules.
+- [Replay fixtures](https://phillarmonic.github.io/mcpdev/guides/replay/): recording and replaying sanitized protocol fixtures.
+- [Watch and rebuild](https://phillarmonic.github.io/mcpdev/guides/watch/): debounce, staging, generations, readiness probes and reconnect policy.
+- [GitHub Actions](https://phillarmonic.github.io/mcpdev/guides/github-actions/): `setup-mcpdev`, interface gates, declarative suites and JUnit artifacts.
+- [Troubleshooting](https://phillarmonic.github.io/mcpdev/guides/troubleshooting/): framing, negotiation, auth, timeouts and leftover processes.
+- [Stdio developer loop](https://phillarmonic.github.io/mcpdev/tutorials/stdio-loop/): end-to-end local stdio walkthrough.
+- [Diagnostics and redaction](https://phillarmonic.github.io/mcpdev/reference/diagnostics/): diagnostic records and secret redaction.
+- [Server inventory](https://phillarmonic.github.io/mcpdev/reference/inventory/): pagination and capability gating.
+- [Snapshot format](https://phillarmonic.github.io/mcpdev/reference/snapshot-format/): on-disk interface document and schema version.
+- [Interface diff policy](https://phillarmonic.github.io/mcpdev/reference/diff-policy/): change classification and severity.
+- [Schema lint](https://phillarmonic.github.io/mcpdev/reference/schema-lint/): strict-client tool schema rules and JSON output.
+- [Scenario format](https://phillarmonic.github.io/mcpdev/reference/scenario-format/): YAML/JSON suite document.
+- [Test fixtures](https://phillarmonic.github.io/mcpdev/contributing/testing/): fixture catalog and how to add one.
+- [Official conformance](https://phillarmonic.github.io/mcpdev/contributing/conformance/): official MCP requirement sets per revision.
+- [mcpdev.toml schema](https://phillarmonic.github.io/mcpdev/schema/mcpdev.v1.json) and [scenario suite schema](https://phillarmonic.github.io/mcpdev/schema/suite.v1.json): published JSON Schemas.
