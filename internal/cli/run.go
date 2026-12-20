@@ -11,6 +11,7 @@ import (
 	diffapp "github.com/phillarmonic/mcpdev/internal/app/diff"
 	"github.com/phillarmonic/mcpdev/internal/app/inspect"
 	"github.com/phillarmonic/mcpdev/internal/app/invoke"
+	lintapp "github.com/phillarmonic/mcpdev/internal/app/lint"
 	apptest "github.com/phillarmonic/mcpdev/internal/app/test"
 	"github.com/phillarmonic/mcpdev/internal/clock"
 	"github.com/phillarmonic/mcpdev/internal/config"
@@ -43,6 +44,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		return runVersion(in, stdout, stderr)
 	case "inspect":
 		return runInspect(in, stdout, stderr)
+	case "lint":
+		return runLint(in, stdout, stderr)
 	case "call", "prompt", "read":
 		return runInvoke(in, stdout, stderr)
 	case "snapshot":
@@ -413,6 +416,8 @@ func fail(stdout, stderr io.Writer, in Invocation, err error) int {
 			_ = render.DiffJSON(stdout, diffapp.Result{From: diffapp.Source{Path: in.From, Label: in.From}, To: diffapp.Source{Path: in.To, Label: in.To}}, err)
 		case "test":
 			_ = render.TestJSON(stdout, apptest.Result{}, err)
+		case "lint":
+			_ = render.LintJSON(stdout, lintapp.Result{Target: target}, err)
 		default:
 			_ = render.InspectJSON(stdout, inspect.Result{Target: target}, err)
 		}

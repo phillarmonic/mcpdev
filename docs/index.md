@@ -81,6 +81,7 @@ instead of parsing stderr.
 | Launch a local stdio server | [Stdio servers](guides/stdio.md) |
 | Reach a Streamable HTTP endpoint | [Streamable HTTP](guides/http.md) |
 | Inspect a rebuilt binary or endpoint | [Inspect a server](guides/inspect.md) |
+| Check tool schemas for strict clients | [Schema lint](reference/schema-lint.md) |
 | Call a tool, render a prompt, read a resource | [Call, prompt, and read](guides/operations.md) |
 | Test a target declaratively | [Declarative tests](guides/testing.md) |
 | Snapshot and diff interfaces | [Snapshots and diffs](guides/snapshots-and-diffs.md) |
@@ -102,6 +103,7 @@ instead of parsing stderr.
 | Pagination and capability gating | [Server inventory](reference/inventory.md) |
 | On-disk interface document | [Snapshot format](reference/snapshot-format.md) |
 | Change classification and severity | [Interface diff policy](reference/diff-policy.md) |
+| Strict-client tool schema checks | [Schema lint](reference/schema-lint.md) |
 | YAML/JSON suite document | [Scenario format](reference/scenario-format.md) |
 | Releases, archives, identity | [Installation](reference/installation.md) |
 

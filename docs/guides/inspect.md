@@ -60,6 +60,15 @@ mcpdev --format json --url http://127.0.0.1:8080/mcp inspect |
 
 `ok` is false when the process exits non-zero. Incomplete collection still includes `result` lists plus `incomplete: true`. Connection and protocol failures write `ok: false` and a diagnostic line on stderr.
 
+## Lint tool schemas
+
+`mcpdev lint` uses the same connection and tools collection, then checks every advertised `inputSchema` for array schemas without typed items and other strict-client issues. It exits `30` with one finding per problem and supports `--name` filtering. Rules, finding codes, and JSON output are in [Schema lint](../reference/schema-lint.md).
+
+```bash
+mcpdev lint --command ./bin/weather
+mcpdev --format json --command ./bin/weather lint
+```
+
 ## Timeouts and cancel
 
 `--connect-timeout` bounds handshake (including `server/discover`). `--timeout` bounds catalog RPCs. Interrupt cancels the context; stdio children are shut down (stdin close, then interrupt, then kill). Exit class `10` on connect timeout, `60` if listing is canceled mid-walk.

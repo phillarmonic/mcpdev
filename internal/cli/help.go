@@ -7,6 +7,7 @@ Usage:
 
 Commands:
   inspect [tools|prompts|resources|templates]  list primitives
+  lint                                         check tool schemas for strict-client issues
   call NAME                                    tools/call
   prompt NAME                                  prompts/get
   read URI                                     resources/read
@@ -36,7 +37,7 @@ Connection (exactly one):
       --replay PATH          play a sanitized fixture (no live server)
       --record PATH          write a sanitized fixture after the command (off by default)
       --allow-incomplete     exit 0 when a catalog did not finish
-      --name NAME            inspect: keep matching names/URIs
+      --name NAME            inspect/lint: keep matching names/URIs
       --expand               inspect: include schemas in human output
       --args JSON            call/prompt: object, @file, or - for stdin
       --args-file PATH       JSON object file (or - for stdin)
@@ -74,6 +75,6 @@ Connection (exactly one):
       --readiness MODE       watch: inventory (default) or scenario
       --exit-on-change       watch: exit 40 when a ready generation changes the interface
 
-Exit classes: 0 ok, 2 usage, 10 connection, 20 protocol, 30 assertion, 40 interface change, 60 incomplete, 70 internal.
+Exit classes: 0 ok, 2 usage, 10 connection, 20 protocol, 30 assertion or lint finding, 40 interface change, 60 incomplete, 70 internal.
 stdout is the result only. Diagnostics go to stderr.
 `

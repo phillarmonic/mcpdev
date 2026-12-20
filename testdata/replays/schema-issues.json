@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "kind": "mcpdev.replay",
+  "meta": {
+    "transport": "stdio",
+    "era": "2025-11-25",
+    "protocol_version": "2025-11-25",
+    "note": "legacy initialize handshake with tool schemas strict clients reject"
+  },
+  "session": {
+    "era": "2025-11-25",
+    "handshake": "initialize",
+    "discover_state": "not_applicable",
+    "protocol_version": "2025-11-25",
+    "server_name": "schema-lab",
+    "capabilities": { "tools": true }
+  },
+  "steps": [
+    {
+      "expect": { "method": "tools/list", "params": {} },
+      "deliver": [
+        {
+          "kind": "result",
+          "payload": {
+            "tools": [
+              {
+                "name": "grpc",
+                "description": "request schemas",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "array",
+                      "items": {}
+                    }
+                  }
+                }
+              },
+              {
+                "name": "alerts",
+                "description": "alert targets",
+                "inputSchema": {
+                  "type": "object",
+                  "properties": {
+                    "targets": {
+                      "type": "array"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

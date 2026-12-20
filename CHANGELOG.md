@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+### Fixed
+
+## [0.3.0] - 2026-12-20
+
+### Added
+
+- `mcpdev lint` checks advertised tool input schemas for shapes strict clients reject, including array schemas with missing or untyped `items`. Findings carry a stable code and JSON Pointer, human and JSON output are deterministic, and a finding exits `30`.
+
 - The scenario suite JSON Schema is published at [suite.v1.json](https://phillarmonic.github.io/mcpdev/schema/suite.v1.json), beside the `mcpdev.toml` schema, and its `$id` now names that URL instead of the unresolvable `phillarmonic.dev`. A YAML suite can point an editor at it with `# yaml-language-server: $schema=...` on the first line. Publishing exposed that the file had never been parsed: a `jsonPath` pattern carried a bare `\$` escape, so the document was not valid JSON. A test now parses the embedded schema, pins `$id`, and fails when the site copy drifts.
 
 ### Fixed
@@ -52,7 +60,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Stdio shutdown errors and watch notes include the child's stderr tail when the child dies during shutdown.
 
-[Unreleased]: https://github.com/phillarmonic/mcpdev/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/phillarmonic/mcpdev/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/phillarmonic/mcpdev/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/phillarmonic/mcpdev/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/phillarmonic/mcpdev/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/phillarmonic/mcpdev/compare/v0.1.0...v0.1.1

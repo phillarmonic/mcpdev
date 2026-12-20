@@ -34,5 +34,5 @@ func generatorVersion(m Meta) string {
 	if m.GeneratorVersion != "" {
 		return m.GeneratorVersion
 	}
-	return "0.2.1"
+	return "0.3.0"
 }

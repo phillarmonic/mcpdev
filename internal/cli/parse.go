@@ -523,6 +523,10 @@ func parseArgs(args []string) (Invocation, error) {
 		if len(positionals) > 3 {
 			return Invocation{}, errclass.Usage{Msg: "unexpected argument " + positionals[3]}
 		}
+	case "lint":
+		if len(positionals) > 1 {
+			return Invocation{}, errclass.Usage{Msg: "unexpected argument " + positionals[1]}
+		}
 	default:
 		if len(positionals) > 1 {
 			in.Section = positionals[1]
