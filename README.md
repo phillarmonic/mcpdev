@@ -110,6 +110,7 @@ The Zensical site is built from `docs/` (`xdrun ci` includes a strict docs build
 | Commands, stdout/stderr, exit classes | [CLI](docs/reference/cli.md) |
 | Protocol eras and fallback | [Compatibility](docs/reference/compatibility.md) |
 | Inspect | [Inspect a server](docs/guides/inspect.md) |
+| Lint tool schemas | [Schema lint](docs/reference/schema-lint.md) |
 | Tests | [Declarative tests](docs/guides/testing.md) |
 | Snapshot / diff | [Snapshots and diffs](docs/guides/snapshots-and-diffs.md) |
 | Watch | [Watch and rebuild](docs/guides/watch.md) |

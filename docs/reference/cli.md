@@ -19,13 +19,14 @@ mcpdev --format json version
 mcpdev inspect --command ./bin/server
 ```
 
-`inspect`, `call`, `prompt`, `read`, `snapshot`, `diff`, `test`, `watch`, and `version` are implemented.
+`inspect`, `lint`, `call`, `prompt`, `read`, `snapshot`, `diff`, `test`, `watch`, and `version` are implemented.
 
 ## Commands
 
 | Command | What it does | Success stdout | Notable exits |
 | --- | --- | --- | --- |
 | `inspect [tools\|prompts\|resources\|templates]` | List server primitives (omit kind for all). | Catalog, or JSON envelope. | `60` if pagination/discover is incomplete. |
+| `lint` | Check advertised tool input schemas for strict-client issues ([schema lint](schema-lint.md)). | Finding lines, or JSON envelope. | `30` on findings; `60` if pagination/discover is incomplete. |
 | `call NAME` | `tools/call`. `--args` JSON (`{}`, `@file`, or `-`), `--args-file`, `--arg k=json`. | Tool result. | `0` even when the tool sets `isError`, unless `--fail-on-tool-error` (`30`). |
 | `prompt NAME` | `prompts/get`. `--arg k=string` (no JSON coercion). | Prompt messages. | Protocol/connection classes on RPC failure. |
 | `read URI` | `resources/read`. `--template` plus `--arg` for RFC 6570 expansion. `--save` for binary. | Text body, or JSON with base64 for binary. | Protocol/connection classes on RPC failure. |
@@ -68,6 +69,8 @@ mcpdev --profile local inspect
 | `--verbose`, `-v` | `MCPDEV_VERBOSE` | Same stderr trace with full redacted request and response bodies. Implies tracing. |
 | `--trace-format` | `MCPDEV_TRACE_FORMAT` | `human` waterfall or `json` JSON Lines. Independent of `--format`. |
 | `--allow-incomplete` | | Keep `incomplete: true` in JSON but exit `0` instead of `60`. |
+| `--name` | | Repeatable. `inspect` / `lint`: keep matching names/URIs. |
+| `--expand` | | `inspect`: include schemas in human output. |
 | `--args` | | JSON object for `call` / `prompt`. `@PATH` or `-` reads a file or stdin. |
 | `--args-file` | | JSON object file (or `-` for stdin). |
 | `--arg` | | Repeatable. `call`: `KEY=JSON`. `prompt` and `read --template`: raw string. |
@@ -132,7 +135,7 @@ url = "http://127.0.0.1:8080/mcp"
 | `2` | Usage or configuration. |
 | `10` | Connection (spawn, HTTP, TLS, connect timeout). |
 | `20` | Protocol (handshake, discover, JSON-RPC, unsupported primitive). |
-| `30` | Assertion (`test`, or `call --fail-on-tool-error`). |
+| `30` | Assertion (`test`, `call --fail-on-tool-error`, or `lint` findings). |
 | `40` | Public interface changed (`diff`, or watch `--exit-on-change`). |
 | `60` | Incomplete or indeterminate (stopped pagination, failed/skipped discover when needed, unevaluable assertion). |
 | `70` | Internal. |
@@ -164,6 +167,13 @@ mcpdev --format json diff testdata/mcpdev/baseline.json --command ./bin/server
 ```
 
 See [Snapshots and diffs](../guides/snapshots-and-diffs.md) for live-to-live flags, `--fail-on`, and `--ignore`.
+
+Check tool input schemas for strict-client issues ([schema lint](schema-lint.md)):
+
+```bash
+mcpdev lint --command ./bin/server
+mcpdev --format json --command ./bin/server --name grpc lint
+```
 
 Declarative tests ([guide](../guides/testing.md)):
 

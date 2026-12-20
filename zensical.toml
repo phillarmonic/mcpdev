@@ -166,6 +166,9 @@ Inventory = 'reference/inventory.md'
 'Interface diffs' = 'reference/diff-policy.md'
 
 [[project.nav.Reference]]
+'Schema lint' = 'reference/schema-lint.md'
+
+[[project.nav.Reference]]
 'Scenario format' = 'reference/scenario-format.md'
 
 [[project.nav]]
