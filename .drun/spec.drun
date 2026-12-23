@@ -10,7 +10,7 @@ project "mcpdev" version "0.3.0":
     uv
     # Pinned to the same version release.yml installs, so `xdrun lint` on a
     # laptop reports what CI reports. A patch bump here is a deliberate change.
-    golangci-lint >= "2.15.0" <= "2.15.0" provision
+    golangci-lint provision
     gosec provision
     govulncheck provision
 
